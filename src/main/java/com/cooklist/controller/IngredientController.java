@@ -50,21 +50,13 @@ public class IngredientController {
     }
 
     @GetMapping("/find-by-id")
-    public ResponseEntity<IngredientResponseDto> findById(@RequestParam @NotNull Long id) {
+    public ResponseEntity<IngredientResponseDto> findById(@RequestParam @NotNull Long id)
+            throws ResourceNotFoundException {
 
         LOGGER.info("GET /ingredients/find-by-id?id={}", id);
 
-        try {
-
-            IngredientResponseDto ingredientResponseDto = ingredientService.findById(id);
-            return ResponseEntity.ok(ingredientResponseDto);
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        IngredientResponseDto ingredientResponseDto = ingredientService.findById(id);
+        return ResponseEntity.ok(ingredientResponseDto);
 
     }
 

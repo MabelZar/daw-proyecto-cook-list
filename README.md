@@ -61,7 +61,7 @@ Modo debug (queda a la escucha en el puerto 5005 para conectar el depurador):
 Para reconstruir la base de datos desde cero existe un único comando:
 
 ```bat
-.\regenerar-bd.bat
+.\db-reset.bat
 ```
 
 El script:

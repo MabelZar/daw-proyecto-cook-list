@@ -57,21 +57,12 @@ public class RecipeController {
 
     @GetMapping("/find-by-id")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<RecipeResponseDto> findById(@RequestParam @NotNull Long id) {
+    public ResponseEntity<RecipeResponseDto> findById(@RequestParam @NotNull Long id) throws ResourceNotFoundException {
 
         LOGGER.info("GET /recipes/find-by-id?id={}", id);
 
-        try {
-
         RecipeResponseDto recipeResponseDto = recipeService.findById(id);
         return ResponseEntity.ok(recipeResponseDto);
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
 
     }
 
@@ -90,21 +81,12 @@ public class RecipeController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity update(
             @NotNull @PathVariable Long id,
-            @Valid @RequestBody RecipeCreateDto recipeCreateDto) {
+            @Valid @RequestBody RecipeCreateDto recipeCreateDto) throws ResourceNotFoundException {
 
         LOGGER.info("PUT /recipes/update/{}", id);
 
-        try {
-
-            recipeService.update(id, recipeCreateDto);
-            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        recipeService.update(id, recipeCreateDto);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 
     }
 
@@ -122,90 +104,54 @@ public class RecipeController {
 
     @GetMapping("/find-all-for-user")
     public ResponseEntity<List<RecipeResponseDto>> findAllForUser(
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal UserDetails userDetails) throws ResourceNotFoundException {
 
         LOGGER.info("GET /recipes/find-all-for-user ({})", userDetails.getUsername());
 
-        try {
-
-            List<RecipeResponseDto> recipeResponseDtoList = recipeService.findAllForUser(
-                    userDetails.getUsername());
-            return ResponseEntity.ok(recipeResponseDtoList);
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        List<RecipeResponseDto> recipeResponseDtoList = recipeService.findAllForUser(
+                userDetails.getUsername());
+        return ResponseEntity.ok(recipeResponseDtoList);
 
     }
 
     @GetMapping("/find-by-name-for-user")
     public ResponseEntity<List<RecipeResponseDto>> findByNameContainingForUser(
             @RequestParam @NotEmpty String name,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal UserDetails userDetails) throws ResourceNotFoundException {
 
         LOGGER.info("GET /recipes/find-by-name-for-user?name={} ({})", name, userDetails.getUsername());
 
-        try {
-
-            List<RecipeResponseDto> recipeResponseDtoList = recipeService.findByNameContainingForUser(
-                    name,
-                    userDetails.getUsername());
-            return ResponseEntity.ok(recipeResponseDtoList);
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        List<RecipeResponseDto> recipeResponseDtoList = recipeService.findByNameContainingForUser(
+                name,
+                userDetails.getUsername());
+        return ResponseEntity.ok(recipeResponseDtoList);
 
     }
 
     @GetMapping("/find-by-id-for-user")
     public ResponseEntity<RecipeResponseDto> findByIdForUser(
             @RequestParam @NotNull Long id,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal UserDetails userDetails) throws ResourceNotFoundException {
 
         LOGGER.info("GET /recipes/find-by-id-for-user?id={} ({})", id, userDetails.getUsername());
 
-        try {
-
-            RecipeResponseDto recipeResponseDto = recipeService.findByIdForUser(
-                    id,
-                    userDetails.getUsername());
-            return ResponseEntity.ok(recipeResponseDto);
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        RecipeResponseDto recipeResponseDto = recipeService.findByIdForUser(
+                id,
+                userDetails.getUsername());
+        return ResponseEntity.ok(recipeResponseDto);
 
     }
 
     @PostMapping("/create-for-user")
     public ResponseEntity<RecipeResponseDto> createForUser(
             @Valid @RequestBody RecipeCreateDto recipeCreateDto,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal UserDetails userDetails) throws ResourceNotFoundException {
 
-        try {
-
-            LOGGER.info("POST /recipes/create-for-user ({})", userDetails.getUsername());
-            RecipeResponseDto recipeResponseDto = recipeService.createForUser(
-                    recipeCreateDto,
-                    userDetails.getUsername());
-            return ResponseEntity.status(HttpStatus.CREATED).body(recipeResponseDto);
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        LOGGER.info("POST /recipes/create-for-user ({})", userDetails.getUsername());
+        RecipeResponseDto recipeResponseDto = recipeService.createForUser(
+                recipeCreateDto,
+                userDetails.getUsername());
+        return ResponseEntity.status(HttpStatus.CREATED).body(recipeResponseDto);
 
     }
 
@@ -213,65 +159,38 @@ public class RecipeController {
     public ResponseEntity updateForUser(
             @NotNull @PathVariable Long id,
             @Valid @RequestBody RecipeCreateDto recipeCreateDto,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal UserDetails userDetails) throws ResourceNotFoundException {
 
         LOGGER.info("PUT /recipes/update-for-user/{} ({})", id, userDetails.getUsername());
 
-        try {
-
-            recipeService.updateForUser(id, recipeCreateDto, userDetails.getUsername());
-            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        recipeService.updateForUser(id, recipeCreateDto, userDetails.getUsername());
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 
     }
 
     @DeleteMapping("/delete-for-user/{id}")
     public ResponseEntity deleteForUser(
             @NotNull @PathVariable Long id,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal UserDetails userDetails) throws ResourceNotFoundException {
 
         LOGGER.info("DELETE /recipes/delete-for-user/{} ({})", id, userDetails.getUsername());
 
-        try {
-
-            recipeService.deleteForUser(id, userDetails.getUsername());
-            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        recipeService.deleteForUser(id, userDetails.getUsername());
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 
     }
 
     @PostMapping("/calculate-shopping-list")
     public ResponseEntity<ShoppingListResponseDto> calculateShoppingList(
             @Valid @RequestBody @NotEmpty List<MealPlanRequestDto> mealPlanRequestDtoList,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal UserDetails userDetails) throws ResourceNotFoundException {
 
         LOGGER.info("POST /recipes/calculate-shopping-list ({})", userDetails.getUsername());
 
-        try {
-
-            ShoppingListResponseDto shoppingListResponseDto = recipeService.calculateShoppingList(
-                    mealPlanRequestDtoList,
-                    userDetails.getUsername());
-            return ResponseEntity.ok(shoppingListResponseDto);
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        ShoppingListResponseDto shoppingListResponseDto = recipeService.calculateShoppingList(
+                mealPlanRequestDtoList,
+                userDetails.getUsername());
+        return ResponseEntity.ok(shoppingListResponseDto);
 
     }
 

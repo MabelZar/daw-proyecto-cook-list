@@ -51,21 +51,13 @@ public class CategoryController {
     }
 
     @GetMapping("/find-by-id")
-    public ResponseEntity<CategoryResponseDto> findById(@RequestParam @NotNull Long id) {
+    public ResponseEntity<CategoryResponseDto> findById(@RequestParam @NotNull Long id)
+            throws ResourceNotFoundException {
 
         LOGGER.info("GET /categories/find-by-id?id={}", id);
 
-        try {
-
-            CategoryResponseDto categoryResponseDto = categoryService.findById(id);
-            return ResponseEntity.ok(categoryResponseDto);
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        CategoryResponseDto categoryResponseDto = categoryService.findById(id);
+        return ResponseEntity.ok(categoryResponseDto);
 
     }
 
@@ -84,21 +76,12 @@ public class CategoryController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity update(
             @NotNull @PathVariable Long id,
-            @Valid @RequestBody CategoryCreateDto categoryCreateDto) {
+            @Valid @RequestBody CategoryCreateDto categoryCreateDto) throws ResourceNotFoundException {
 
         LOGGER.info("PUT /categories/update/{}", id);
 
-        try {
-
-            categoryService.update(id, categoryCreateDto);
-            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        categoryService.update(id, categoryCreateDto);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 
     }
 
