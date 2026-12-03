@@ -159,8 +159,9 @@ public class RecipeService {
 
         recipeRepository.save(recipe);
 
-        List<RecipeIngredient> recipeIngredients = recipeIngredientRepository.findByRecipe(recipe);
-        recipeIngredients.clear();
+        // Borro de verdad en BD los ingredientes antiguos antes de insertar los nuevos
+        recipeIngredientRepository.deleteAllInBatch(
+                recipeIngredientRepository.findByRecipe(recipe));
 
         for (RecipeIngredientCreateDto ingredientCreateDto : recipeCreateDto.ingredientCreateDtos()) {
 
@@ -291,8 +292,9 @@ public class RecipeService {
 
         recipeRepository.save(recipeUpdated);
 
-        List<RecipeIngredient> recipeIngredients = recipeIngredientRepository.findByRecipe(recipeUpdated);
-        recipeIngredients.clear();
+        // Borro de verdad en BD los ingredientes antiguos antes de insertar los nuevos
+        recipeIngredientRepository.deleteAllInBatch(
+                recipeIngredientRepository.findByRecipe(recipeUpdated));
 
         for (RecipeIngredientCreateDto ingredientCreateDto : recipeCreateDto.ingredientCreateDtos()) {
 
@@ -329,7 +331,8 @@ public class RecipeService {
 
         for (MealPlanRequestDto mealPlanRequestDto : mealPlanRequestDtoList) {
 
-            Recipe recipe = recipeRepository.findById(mealPlanRequestDto.recipeId())
+            // Solo se admiten recetas propias o publicas en la lista de la compra
+            Recipe recipe = recipeRepository.findByIdAndUserOrPublic(mealPlanRequestDto.recipeId(), user)
                     .orElseThrow(() -> new ResourceNotFoundException(MessageConstant.RECIPE_DOESNT_EXIST));
 
             RecipeByDateDto recipeByDateDto = new RecipeByDateDto(

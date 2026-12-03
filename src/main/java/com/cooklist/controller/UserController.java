@@ -60,41 +60,23 @@ public class UserController {
     }
 
     @GetMapping("/find-by-id")
-    public ResponseEntity<UserResponseDto> findById(@RequestParam @NotNull Long id) {
+    public ResponseEntity<UserResponseDto> findById(@RequestParam @NotNull Long id) throws ResourceNotFoundException {
 
         LOGGER.info("GET /users/find-by-id?id={}", id);
 
-        try {
-
-            UserResponseDto userResponseDto = userService.findById(id);
-            return ResponseEntity.ok(userResponseDto);
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        UserResponseDto userResponseDto = userService.findById(id);
+        return ResponseEntity.ok(userResponseDto);
 
     }
 
     // Alta de usuario por administrador: incluye el rol a asignar
     @PostMapping("/create")
     public ResponseEntity<UserResponseDto> create(
-            @Valid @RequestBody UserAdminCreateDto userAdminCreateDto) {
+            @Valid @RequestBody UserAdminCreateDto userAdminCreateDto) throws ResourceNotFoundException {
 
-        try {
-
-            LOGGER.info("POST /users/create");
-            UserResponseDto userResponseDto = userService.createByAdmin(userAdminCreateDto);
-            return ResponseEntity.status(HttpStatus.CREATED).body(userResponseDto);
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        LOGGER.info("POST /users/create");
+        UserResponseDto userResponseDto = userService.createByAdmin(userAdminCreateDto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(userResponseDto);
 
     }
 
@@ -102,99 +84,56 @@ public class UserController {
     @PutMapping("/update/{id}")
     public ResponseEntity update(
             @NotNull @PathVariable Long id,
-            @Valid @RequestBody UserUpdateDto userUpdateDto) {
+            @Valid @RequestBody UserUpdateDto userUpdateDto) throws ResourceNotFoundException {
 
         LOGGER.info("PUT /users/update/{}", id);
 
-        try {
-
-            userService.update(id, userUpdateDto);
-            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        userService.update(id, userUpdateDto);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 
     }
 
     // Borrado lógico: marca el usuario como inactivo
     @DeleteMapping("/deactivate/{id}")
-    public ResponseEntity deactivate(@NotNull @PathVariable Long id) {
+    public ResponseEntity deactivate(@NotNull @PathVariable Long id) throws ResourceNotFoundException {
 
         LOGGER.info("DELETE /users/deactivate/{}", id);
 
-        try {
-
-            userService.deactivate(id);
-            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        userService.deactivate(id);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 
     }
 
     @GetMapping("/find-current")
     public ResponseEntity<UserResponseDto> findCurrentUser(
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal UserDetails userDetails) throws ResourceNotFoundException {
 
         LOGGER.info("GET /users/find-current ({})", userDetails.getUsername());
 
-        try {
+        UserResponseDto userResponseDto = userService.findCurrentUser(userDetails.getUsername());
+        return ResponseEntity.ok(userResponseDto);
 
-            UserResponseDto userResponseDto = userService.findCurrentUser(userDetails.getUsername());
-            return ResponseEntity.ok(userResponseDto);
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
     }
 
     @PostMapping("/create-customer")
     public ResponseEntity<UserResponseDto> createCustomer(
-            @Valid @RequestBody UserCreateDto userCreateDto) {
+            @Valid @RequestBody UserCreateDto userCreateDto) throws ResourceNotFoundException {
 
-        try {
-
-            LOGGER.info("POST /users/create-customer");
-            UserResponseDto userResponseDto = userService.createCustomer(userCreateDto);
-            return ResponseEntity.status(HttpStatus.CREATED).body(userResponseDto);
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
+        LOGGER.info("POST /users/create-customer");
+        UserResponseDto userResponseDto = userService.createCustomer(userCreateDto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(userResponseDto);
 
     }
 
     @PutMapping("/update-current")
     public ResponseEntity updateCurrent(@Valid @RequestBody UserUpdateDto userUpdateDto,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal UserDetails userDetails) throws ResourceNotFoundException {
 
         LOGGER.info("PUT /users/update-current ({})", userDetails.getUsername());
 
-        try {
+        userService.updateCurrent(userUpdateDto, userDetails.getUsername());
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 
-            userService.updateCurrent(userUpdateDto, userDetails.getUsername());
-            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-
-        } catch (ResourceNotFoundException e) {
-
-            LOGGER.warn(e.getMessage(), e);
-            return ResponseEntity.notFound().build();
-
-        }
     }
 
 }
