@@ -1,6 +1,7 @@
 package com.cooklist.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -36,4 +37,11 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
             AND (r.user = :user OR r.user IS NULL)
             """)
     Recipe findByIdAndUser(@Param("id") Long id, @Param("user") User user);
+
+    @Query("""
+            SELECT r FROM Recipe r
+            WHERE r.id = :id
+            AND (r.user = :user OR r.user IS NULL)
+            """)
+    Optional<Recipe> findByIdAndUserOrPublic(@Param("id") Long id, @Param("user") User user);
 }
