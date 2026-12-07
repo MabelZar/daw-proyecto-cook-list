@@ -13,6 +13,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.EntityManager;
+
 import com.cooklist.dto.MealPlanRequestDto;
 import com.cooklist.dto.RecipeCreateDto;
 import com.cooklist.dto.RecipeIngredientCreateDto;
@@ -48,6 +50,7 @@ public class RecipeService {
     private final RecipeIngredientMapper recipeIngredientMapper;
     private final RecipeIngredientRepository recipeIngredientRepository;
     private final RecipeMapper recipeMapper;
+    private final EntityManager entityManager;
 
     public RecipeService(
             RecipeRepository recipeRepository,
@@ -56,7 +59,8 @@ public class RecipeService {
             IngredientRepository ingredientRepository,
             RecipeIngredientMapper recipeIngredientMapper,
             RecipeIngredientRepository recipeIngredientRepository,
-            RecipeMapper recipeMapper) {
+            RecipeMapper recipeMapper,
+            EntityManager entityManager) {
 
         this.recipeRepository = recipeRepository;
         this.userRepository = userRepository;
@@ -65,6 +69,7 @@ public class RecipeService {
         this.recipeIngredientMapper = recipeIngredientMapper;
         this.recipeIngredientRepository = recipeIngredientRepository;
         this.recipeMapper = recipeMapper;
+        this.entityManager = entityManager;
     }
 
     @Transactional(readOnly = true)
@@ -159,20 +164,7 @@ public class RecipeService {
 
         recipeRepository.save(recipe);
 
-        // Borro de verdad en BD los ingredientes antiguos antes de insertar los nuevos
-        recipeIngredientRepository.deleteAllInBatch(
-                recipeIngredientRepository.findByRecipe(recipe));
-
-        for (RecipeIngredientCreateDto ingredientCreateDto : recipeCreateDto.ingredientCreateDtos()) {
-
-            Ingredient ingredient = ingredientRepository.getReferenceById(ingredientCreateDto.ingredientId());
-            RecipeIngredient recipeIngredient = recipeIngredientMapper.toEntity(
-                    recipe,
-                    ingredient,
-                    ingredientCreateDto.quantity());
-            recipeIngredientRepository.save(recipeIngredient);
-
-        }
+        replaceRecipeIngredients(recipe, recipeCreateDto);
 
         return recipeMapper.toResponseDto(recipe);
 
@@ -292,20 +284,7 @@ public class RecipeService {
 
         recipeRepository.save(recipeUpdated);
 
-        // Borro de verdad en BD los ingredientes antiguos antes de insertar los nuevos
-        recipeIngredientRepository.deleteAllInBatch(
-                recipeIngredientRepository.findByRecipe(recipeUpdated));
-
-        for (RecipeIngredientCreateDto ingredientCreateDto : recipeCreateDto.ingredientCreateDtos()) {
-
-            Ingredient ingredient = ingredientRepository.getReferenceById(ingredientCreateDto.ingredientId());
-            RecipeIngredient recipeIngredient = recipeIngredientMapper.toEntity(
-                    recipeUpdated,
-                    ingredient,
-                    ingredientCreateDto.quantity());
-            recipeIngredientRepository.save(recipeIngredient);
-
-        }
+        replaceRecipeIngredients(recipeUpdated, recipeCreateDto);
 
         return recipeMapper.toResponseDto(recipeUpdated);
 
@@ -397,6 +376,37 @@ public class RecipeService {
         }
 
         recipeRepository.deleteById(id);
+
+    }
+
+    /**
+     * Sustituye las lineas de ingredientes de una receta de forma atomica.
+     * El flujo delete -> flush -> detach -> insert evita el conflicto de la PK
+     * compuesta (recipe_id, ingredient_id): las entidades viejas deben salir
+     * del persistence context de Hibernate antes de insertar las nuevas.
+     */
+    private void replaceRecipeIngredients(Recipe recipe, RecipeCreateDto recipeCreateDto) {
+
+        List<RecipeIngredient> oldLines = recipeIngredientRepository.findByRecipe(recipe);
+        if (!oldLines.isEmpty()) {
+            recipeIngredientRepository.deleteAllInBatch(oldLines);
+            // Fuerza los DELETE en BD dentro de la misma transaccion...
+            recipeIngredientRepository.flush();
+            // ...y saca las entidades viejas del persistence context para que
+            // el INSERT de las lineas nuevas no colisione en el primer nivel de cache
+            oldLines.forEach(entityManager::detach);
+        }
+
+        for (RecipeIngredientCreateDto ingredientCreateDto : recipeCreateDto.ingredientCreateDtos()) {
+
+            Ingredient ingredient = ingredientRepository.getReferenceById(ingredientCreateDto.ingredientId());
+            RecipeIngredient recipeIngredient = recipeIngredientMapper.toEntity(
+                    recipe,
+                    ingredient,
+                    ingredientCreateDto.quantity());
+            recipeIngredientRepository.save(recipeIngredient);
+
+        }
 
     }
 
