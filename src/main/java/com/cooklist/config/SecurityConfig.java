@@ -88,6 +88,9 @@ public class SecurityConfig {
                                 MessageConstant.DONT_HAVE_PERMISSIONS_TO_THIS_ACTION)))
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
+                        // Preflight CORS: debe pasar sin autenticacion o el navegador
+                        // nunca llega a enviar el POST/GET real
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/logout").authenticated()
