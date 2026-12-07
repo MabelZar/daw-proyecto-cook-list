@@ -1,0 +1,363 @@
+import { useEffect, useState } from 'react';
+import { Alert, Button, Card, Col, Form, InputGroup, Row, Spinner } from 'react-bootstrap';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useToast } from '../context/useToast';
+import {
+  createRecipe,
+  getCategories,
+  getIngredients,
+  getRecipeById,
+  updateRecipe,
+} from '../services/recipeService';
+import { getErrorMessage, getFieldErrors } from '../services/errorUtils';
+
+const EMPTY_LINE = { ingredientId: '', quantity: '' };
+
+export default function RecipeFormPage() {
+  const { id } = useParams();
+  const isEdit = Boolean(id);
+  const navigate = useNavigate();
+  const { showSuccess, showError } = useToast();
+
+  const [categories, setCategories] = useState([]);
+  const [ingredients, setIngredients] = useState([]);
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [validated, setValidated] = useState(false);
+
+  const [header, setHeader] = useState({
+    name: '',
+    categoryId: '',
+    description: '',
+    preparationMinutes: '',
+  });
+  const [lines, setLines] = useState([{ ...EMPTY_LINE }]);
+
+  // Catalogos (categorias e ingredientes) siempre necesarios
+  useEffect(() => {
+    let active = true;
+    Promise.all([getCategories(), getIngredients()])
+      .then(([cats, ings]) => {
+        if (!active) return;
+        setCategories(cats);
+        setIngredients(ings);
+      })
+      .catch((err) => active && setFormError(getErrorMessage(err)))
+      .finally(() => active && setIsLoadingCatalog(false));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // En modo edicion: cargar la receta existente con sus lineas
+  useEffect(() => {
+    if (!isEdit) return undefined;
+    let active = true;
+    getRecipeById(id)
+      .then((recipe) => {
+        if (!active) return;
+        setHeader({
+          name: recipe.name,
+          categoryId: String(recipe.categoryId),
+          description: recipe.description || '',
+          preparationMinutes: String(recipe.preparationMinutes),
+        });
+        setLines(
+          recipe.ingredients.map((line) => ({
+            ingredientId: String(line.ingredientId),
+            quantity: String(line.quantity),
+          }))
+        );
+      })
+      .catch((err) => {
+        if (active) {
+          showError(getErrorMessage(err));
+          navigate('/recetas', { replace: true });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, isEdit, navigate, showError]);
+
+  const handleHeaderChange = (e) => {
+    setHeader({ ...header, [e.target.name]: e.target.value });
+  };
+
+  const handleLineChange = (index, field, value) => {
+    setLines(lines.map((line, i) => (i === index ? { ...line, [field]: value } : line)));
+  };
+
+  const addLine = () => setLines([...lines, { ...EMPTY_LINE }]);
+
+  const removeLine = (index) => setLines(lines.filter((_, i) => i !== index));
+
+  const ingredientUnit = (ingredientId) =>
+    ingredients.find((ing) => String(ing.id) === String(ingredientId))?.unitSymbol;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    setFieldErrors({});
+    setFormError(null);
+
+    if (!form.checkValidity()) {
+      e.stopPropagation();
+      setValidated(true);
+      return;
+    }
+
+    const payload = {
+      name: header.name,
+      categoryId: Number(header.categoryId),
+      description: header.description || null,
+      preparationMinutes: Number(header.preparationMinutes),
+      ingredientCreateDtos: lines.map((line) => ({
+        ingredientId: Number(line.ingredientId),
+        quantity: Number(line.quantity),
+      })),
+    };
+
+    setIsSubmitting(true);
+    try {
+      if (isEdit) {
+        await updateRecipe(id, payload);
+        showSuccess('Receta actualizada correctamente.');
+      } else {
+        await createRecipe(payload);
+        showSuccess('Receta creada correctamente.');
+      }
+      navigate('/recetas');
+    } catch (err) {
+      const mapped = getFieldErrors(err);
+      if (mapped) {
+        setFieldErrors(mapped);
+        setFormError('Revisa los campos marcados del formulario.');
+      } else {
+        setFormError(getErrorMessage(err));
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const lineError = (index, field) =>
+    fieldErrors[`ingredientCreateDtos[${index}].${field}`] ||
+    fieldErrors[`ingredientCreateDtos${index}${field}`] ||
+    fieldErrors[field];
+
+  if (isLoadingCatalog) {
+    return (
+      <div className="text-center py-5">
+        <Spinner role="status" aria-hidden="true" />
+        <p className="mt-2 text-muted">Cargando formulario…</p>
+      </div>
+    );
+  }
+
+  return (
+    <Row className="justify-content-center">
+      <Col lg={9} xl={8}>
+        <Card className="shadow-sm">
+          <Card.Body className="p-4">
+            <h1 className="h3 mb-1">{isEdit ? 'Editar receta' : 'Nueva receta'}</h1>
+            <p className="text-muted mb-4">
+              Cabecera de la receta y sus líneas de ingredientes con cantidad.
+            </p>
+
+            {formError && <Alert variant="danger">{formError}</Alert>}
+
+            <Form noValidate validated={validated} onSubmit={handleSubmit}>
+              <fieldset disabled={isSubmitting}>
+                <Row>
+                  <Col md={8}>
+                    <Form.Group className="mb-3" controlId="recipeName">
+                      <Form.Label>Nombre de la receta</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="name"
+                        value={header.name}
+                        onChange={handleHeaderChange}
+                        required
+                        maxLength={150}
+                        placeholder="Ej. Lentejas con arroz"
+                      />
+                      <Form.Control.Feedback type="invalid">
+                        El nombre es obligatorio (máx. 150 caracteres).
+                      </Form.Control.Feedback>
+                      {fieldErrors.name && (
+                        <div className="small text-danger mt-1">{fieldErrors.name}</div>
+                      )}
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-3" controlId="recipeCategory">
+                      <Form.Label>Categoría</Form.Label>
+                      <Form.Select
+                        name="categoryId"
+                        value={header.categoryId}
+                        onChange={handleHeaderChange}
+                        required
+                      >
+                        <option value="">Selecciona…</option>
+                        {categories.map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </option>
+                        ))}
+                      </Form.Select>
+                      <Form.Control.Feedback type="invalid">
+                        Selecciona una categoría.
+                      </Form.Control.Feedback>
+                      {fieldErrors.categoryId && (
+                        <div className="small text-danger mt-1">{fieldErrors.categoryId}</div>
+                      )}
+                    </Form.Group>
+                  </Col>
+                </Row>
+
+                <Row>
+                  <Col md={8}>
+                    <Form.Group className="mb-3" controlId="recipeDescription">
+                      <Form.Label>Descripción (opcional)</Form.Label>
+                      <Form.Control
+                        as="textarea"
+                        rows={2}
+                        name="description"
+                        value={header.description}
+                        onChange={handleHeaderChange}
+                        placeholder="Breve descripción de la receta…"
+                      />
+                      {fieldErrors.description && (
+                        <div className="small text-danger mt-1">{fieldErrors.description}</div>
+                      )}
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-3" controlId="recipeMinutes">
+                      <Form.Label>Minutos de preparación</Form.Label>
+                      <Form.Control
+                        type="number"
+                        name="preparationMinutes"
+                        value={header.preparationMinutes}
+                        onChange={handleHeaderChange}
+                        required
+                        min={1}
+                        placeholder="Ej. 30"
+                      />
+                      <Form.Control.Feedback type="invalid">
+                        Indica los minutos (mínimo 1).
+                      </Form.Control.Feedback>
+                      {fieldErrors.preparationMinutes && (
+                        <div className="small text-danger mt-1">
+                          {fieldErrors.preparationMinutes}
+                        </div>
+                      )}
+                    </Form.Group>
+                  </Col>
+                </Row>
+
+                <hr />
+                <h2 className="h5 mb-3">Ingredientes</h2>
+
+                {lines.map((line, index) => {
+                  const quantityError = lineError(index, 'quantity');
+                  const ingredientError = lineError(index, 'ingredientId');
+                  return (
+                    <Row key={index} className="align-items-start g-2 mb-2">
+                      <Col xs={12} md={6}>
+                        <Form.Label className={index === 0 ? '' : 'visually-hidden'}>
+                          Ingrediente {index + 1}
+                        </Form.Label>
+                        <Form.Select
+                          value={line.ingredientId}
+                          onChange={(e) => handleLineChange(index, 'ingredientId', e.target.value)}
+                          required
+                          aria-label={`Ingrediente ${index + 1}`}
+                          isInvalid={Boolean(ingredientError)}
+                        >
+                          <option value="">Selecciona un ingrediente…</option>
+                          {ingredients.map((ing) => (
+                            <option key={ing.id} value={ing.id}>
+                              {ing.name} ({ing.unitName})
+                            </option>
+                          ))}
+                        </Form.Select>
+                        {ingredientError && (
+                          <div className="small text-danger mt-1">{ingredientError}</div>
+                        )}
+                      </Col>
+                      <Col xs={8} sm={9} md={4}>
+                        <Form.Label className={index === 0 ? '' : 'visually-hidden'}>
+                          Cantidad {index + 1}
+                        </Form.Label>
+                        <InputGroup>
+                          <Form.Control
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            value={line.quantity}
+                            onChange={(e) => handleLineChange(index, 'quantity', e.target.value)}
+                            required
+                            aria-label={`Cantidad ${index + 1}`}
+                            isInvalid={Boolean(quantityError)}
+                            placeholder="Cantidad"
+                          />
+                          <InputGroup.Text>
+                            {ingredientUnit(line.ingredientId) || '—'}
+                          </InputGroup.Text>
+                        </InputGroup>
+                        {quantityError && (
+                          <div className="small text-danger mt-1">{quantityError}</div>
+                        )}
+                      </Col>
+                      <Col xs={4} sm={3} md={2}>
+                        <Button
+                          variant="outline-danger"
+                          onClick={() => removeLine(index)}
+                          disabled={lines.length === 1}
+                          aria-label={`Eliminar ingrediente ${index + 1}`}
+                          className="w-100"
+                        >
+                          ✕
+                        </Button>
+                      </Col>
+                    </Row>
+                  );
+                })}
+
+                <Button
+                  variant="outline-primary"
+                  size="sm"
+                  onClick={addLine}
+                  className="mb-4"
+                  type="button"
+                >
+                  + Añadir ingrediente
+                </Button>
+              </fieldset>
+
+              <div className="d-flex gap-2 justify-content-end">
+                <Button variant="secondary" onClick={() => navigate('/recetas')} type="button">
+                  Cancelar
+                </Button>
+                <Button variant="primary" type="submit" disabled={isSubmitting}>
+                  {isSubmitting && (
+                    <span
+                      className="spinner-border spinner-border-sm me-2"
+                      role="status"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {isEdit ? 'Guardar cambios' : 'Crear receta'}
+                </Button>
+              </div>
+            </Form>
+          </Card.Body>
+        </Card>
+      </Col>
+    </Row>
+  );
+}

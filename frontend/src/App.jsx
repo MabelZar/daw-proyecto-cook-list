@@ -6,6 +6,9 @@ import RegisterPage from './pages/RegisterPage';
 import NotFoundPage from './pages/NotFoundPage';
 import ForbiddenPage from './pages/ForbiddenPage';
 import PlaceholderPage from './pages/PlaceholderPage';
+import RecipeListPage from './pages/RecipeListPage';
+import RecipeFormPage from './pages/RecipeFormPage';
+import RecipeDetailPage from './pages/RecipeDetailPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 
@@ -24,10 +27,31 @@ export default function App() {
             path="/recetas"
             element={
               <ProtectedRoute>
-                <PlaceholderPage
-                  title="Mis recetas"
-                  description="Se implementara en la Fase 2: catalogo publico y CRUD de recetas propias."
-                />
+                <RecipeListPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/recetas/nueva"
+            element={
+              <ProtectedRoute>
+                <RecipeFormPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/recetas/:id"
+            element={
+              <ProtectedRoute>
+                <RecipeDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/recetas/:id/editar"
+            element={
+              <ProtectedRoute>
+                <RecipeFormPage />
               </ProtectedRoute>
             }
           />
