@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Alert, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
+import { useToast } from '../context/useToast';
 
 export default function LoginPage() {
   const { login, isLoading, error } = useAuth();
+  const { showSuccess } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -25,6 +27,7 @@ export default function LoginPage() {
     }
     const result = await login(formData.email, formData.password);
     if (result.success) {
+      showSuccess('Sesión iniciada. ¡Bienvenido de nuevo!');
       const dest = location.state?.from?.pathname || '/recetas';
       navigate(dest, { replace: true });
     }

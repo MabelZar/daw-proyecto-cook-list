@@ -22,9 +22,14 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem('cooklist_user');
-      window.location.href = '/login?expired=true';
+      // Solo se expulsa si ya había sesión iniciada (token guardado):
+      // un 401 del login es "credenciales incorrectas", no sesión caducada
+      const hadSession = Boolean(localStorage.getItem(TOKEN_KEY));
+      if (hadSession) {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem('cooklist_user');
+        window.location.href = '/login?expired=true';
+      }
     }
     return Promise.reject(error);
   }

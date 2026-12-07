@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { apiClient, TOKEN_KEY } from '../services/apiClient';
+import { getErrorMessage, getFieldErrors } from '../services/errorUtils';
 import { AuthContext } from './AuthContext';
 
 export function AuthProvider({ children }) {
@@ -29,10 +30,7 @@ export function AuthProvider({ children }) {
         persist(data.user, data.token);
         return { success: true };
       } catch (err) {
-        const message =
-          err.response?.data?.message ||
-          err.response?.data?.detail ||
-          'Credenciales incorrectas. Comprueba tu email y contraseña.';
+        const message = getErrorMessage(err);
         setError(message);
         return { success: false, error: message };
       } finally {
@@ -51,11 +49,12 @@ export function AuthProvider({ children }) {
         const { data } = await apiClient.post('/users/create-customer', payload);
         return { success: true, data };
       } catch (err) {
-        // Validacion Spring: { field: "mensaje" } por cada campo invalido
-        setError(err.response?.data?.message || 'No se pudo completar el registro.');
+        const message = getErrorMessage(err);
+        setError(message);
         return {
           success: false,
-          fieldErrors: err.response?.data?.errors || null,
+          error: message,
+          fieldErrors: getFieldErrors(err),
           status: err.response?.status,
         };
       } finally {
