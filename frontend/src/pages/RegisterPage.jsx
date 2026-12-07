@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Col, Form, Row } from 'react-bootstrap';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
+import { useToast } from '../context/useToast';
 
 export default function RegisterPage() {
   const { register, isLoading, error } = useAuth();
+  const { showSuccess, showError } = useToast();
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     name: '',
@@ -16,7 +19,6 @@ export default function RegisterPage() {
   });
   const [validated, setValidated] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
-  const [success, setSuccess] = useState(false);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -26,7 +28,6 @@ export default function RegisterPage() {
     e.preventDefault();
     const form = e.currentTarget;
     setFieldErrors({});
-    setSuccess(false);
 
     if (formData.password !== formData.confirmPassword) {
       form.elements.confirmPassword.setCustomValidity('Las contraseñas no coinciden.');
@@ -48,19 +49,27 @@ export default function RegisterPage() {
       ...(formData.birthDate ? { birthDate: formData.birthDate } : {}),
     });
     if (result.success) {
-      setSuccess(true);
-      setFormData({ name: '', email: '', password: '', confirmPassword: '', familySize: '', birthDate: '' });
-      setValidated(false);
+      showSuccess('Cuenta creada correctamente. Ya puedes iniciar sesión.');
+      navigate('/login');
     } else if (result.fieldErrors) {
       setFieldErrors(result.fieldErrors);
+    } else {
+      showError(result.error || 'No se pudo completar el registro.');
     }
   };
 
+  // Marca el input como inválido y enlaza el error 422 del backend
+  // debajo del campo (accesibilidad: aria-invalid + aria-describedby)
+  const ariaProps = (name) =>
+    fieldErrors[name]
+      ? { isInvalid: true, 'aria-invalid': true, 'aria-describedby': `${name}-error` }
+      : {};
+
   const fieldError = (name) =>
     fieldErrors[name] ? (
-      <Form.Control.Feedback type="invalid" className="d-block">
+      <div id={`${name}-error`} className="d-block small text-danger mt-1" role="alert">
         {Array.isArray(fieldErrors[name]) ? fieldErrors[name].join(' ') : fieldErrors[name]}
-      </Form.Control.Feedback>
+      </div>
     ) : null;
 
   return (
@@ -71,12 +80,7 @@ export default function RegisterPage() {
             <h1 className="h3 text-center mb-1">Crear cuenta</h1>
             <p className="text-center text-muted mb-4">Únete a CookList gratis</p>
 
-            {success && (
-              <Alert variant="success">
-                Â¡Cuenta creada correctamente! Ya puedes iniciar sesión.
-              </Alert>
-            )}
-            {error && !success && <Alert variant="danger">{error}</Alert>}
+            {error && <Alert variant="danger">{error}</Alert>}
 
             <Form noValidate validated={validated} onSubmit={handleSubmit}>
               <Form.Group className="mb-3" controlId="regName">
@@ -89,6 +93,7 @@ export default function RegisterPage() {
                   placeholder="Tu nombre"
                   autoComplete="name"
                   required
+                  {...ariaProps('name')}
                 />
                 <Form.Control.Feedback type="invalid">El nombre es obligatorio.</Form.Control.Feedback>
                 {fieldError('name')}
@@ -104,6 +109,7 @@ export default function RegisterPage() {
                   placeholder="tu@correo.com"
                   autoComplete="email"
                   required
+                  {...ariaProps('email')}
                 />
                 <Form.Control.Feedback type="invalid">Introduce un email válido.</Form.Control.Feedback>
                 {fieldError('email')}
@@ -121,6 +127,7 @@ export default function RegisterPage() {
                       placeholder="Número de personas"
                       min={1}
                       required
+                      {...ariaProps('familySize')}
                     />
                     <Form.Control.Feedback type="invalid">
                       Indica el número de personas (mínimo 1).
@@ -137,6 +144,7 @@ export default function RegisterPage() {
                       value={formData.birthDate}
                       onChange={handleChange}
                       max={new Date().toISOString().split('T')[0]}
+                      {...ariaProps('birthDate')}
                     />
                     {fieldError('birthDate')}
                   </Form.Group>
@@ -156,6 +164,7 @@ export default function RegisterPage() {
                       autoComplete="new-password"
                       minLength={6}
                       required
+                      {...ariaProps('password')}
                     />
                     <Form.Control.Feedback type="invalid">
                       Mínimo 6 caracteres.
