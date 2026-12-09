@@ -9,6 +9,7 @@ import PlaceholderPage from './pages/PlaceholderPage';
 import RecipeListPage from './pages/RecipeListPage';
 import RecipeFormPage from './pages/RecipeFormPage';
 import RecipeDetailPage from './pages/RecipeDetailPage';
+import MealPlannerPage from './pages/MealPlannerPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 
@@ -59,10 +60,7 @@ export default function App() {
             path="/menu-semanal"
             element={
               <ProtectedRoute>
-                <PlaceholderPage
-                  title="Menu semanal"
-                  description="Se implementara en la Fase 3: planificacion semanal y lista de la compra."
-                />
+                <MealPlannerPage />
               </ProtectedRoute>
             }
           />
