@@ -11,7 +11,7 @@ export default function RecipeSkeletonCard() {
           <Placeholder as="div" animation="glow" className="mb-2">
             <Placeholder xs={4} /> <Placeholder xs={3} />
           </Placeholder>
-          <Placeholder as="Card.Text" animation="glow">
+          <Placeholder as="p" animation="glow">
             <Placeholder xs={12} />
             <Placeholder xs={10} />
           </Placeholder>

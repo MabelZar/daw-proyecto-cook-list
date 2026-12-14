@@ -5,6 +5,10 @@ body {
 }
 
 /* Foco visible para accesibilidad (WCAG AA) */
+.border-bottom.last-border-0 {
+  border-bottom: 0 !important;
+}
+
 :focus-visible {
   outline: 3px solid #0d6efd;
   outline-offset: 2px;
