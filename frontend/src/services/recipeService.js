@@ -38,3 +38,33 @@ export function getCategories() {
 export function getIngredients() {
   return apiClient.get('/ingredients/find-all').then((res) => res.data);
 }
+
+// Admin: todas las recetas (incluidas las privadas de cualquier usuario)
+export function getAllRecipes() {
+  return apiClient.get('/recipes/find-all').then((res) => res.data);
+}
+
+export function findAllRecipesByName(name) {
+  return apiClient
+    .get('/recipes/find-by-name', { params: { name } })
+    .then((res) => res.data);
+}
+
+export function getRecipeByIdAdmin(id) {
+  return apiClient
+    .get('/recipes/find-by-id', { params: { id } })
+    .then((res) => res.data);
+}
+
+// Al crear como admin la receta queda publica (user_id NULL)
+export function createRecipeAdmin(payload) {
+  return apiClient.post('/recipes/create', payload).then((res) => res.data);
+}
+
+export function updateRecipeAdmin(id, payload) {
+  return apiClient.put(`/recipes/update/${id}`, payload).then((res) => res.data);
+}
+
+export function deleteRecipeAdmin(id) {
+  return apiClient.delete(`/recipes/delete/${id}`).then((res) => res.data);
+}

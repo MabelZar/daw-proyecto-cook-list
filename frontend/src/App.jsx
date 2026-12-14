@@ -5,13 +5,19 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import NotFoundPage from './pages/NotFoundPage';
 import ForbiddenPage from './pages/ForbiddenPage';
-import PlaceholderPage from './pages/PlaceholderPage';
 import RecipeListPage from './pages/RecipeListPage';
 import RecipeFormPage from './pages/RecipeFormPage';
 import RecipeDetailPage from './pages/RecipeDetailPage';
 import MealPlannerPage from './pages/MealPlannerPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
+import AdminLayout from './pages/admin/AdminLayout';
+import AdminOverview from './pages/admin/AdminOverview';
+import AdminRecipesPage from './pages/admin/AdminRecipesPage';
+import AdminRecipeFormPage from './pages/admin/AdminRecipeFormPage';
+import AdminIngredientsPage from './pages/admin/AdminIngredientsPage';
+import AdminCategoriesPage from './pages/admin/AdminCategoriesPage';
+import AdminUsersPage from './pages/admin/AdminUsersPage';
 
 export default function App() {
   return (
@@ -70,13 +76,18 @@ export default function App() {
             path="/admin"
             element={
               <AdminRoute>
-                <PlaceholderPage
-                  title="Panel de administracion"
-                  description="Se implementara en la Fase 4: gestion global de recetas y usuarios."
-                />
+                <AdminLayout />
               </AdminRoute>
             }
-          />
+          >
+            <Route index element={<AdminOverview />} />
+            <Route path="recetas" element={<AdminRecipesPage />} />
+            <Route path="recetas/nueva" element={<AdminRecipeFormPage />} />
+            <Route path="recetas/:id/editar" element={<AdminRecipeFormPage />} />
+            <Route path="ingredientes" element={<AdminIngredientsPage />} />
+            <Route path="categorias" element={<AdminCategoriesPage />} />
+            <Route path="usuarios" element={<AdminUsersPage />} />
+          </Route>
 
           {/* Errores */}
           <Route path="/403" element={<ForbiddenPage />} />
