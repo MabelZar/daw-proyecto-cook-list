@@ -109,6 +109,17 @@ export default function RecipeFormPage() {
       return;
     }
 
+    // No se permite el mismo ingrediente en dos lineas (PK compuesta en BD)
+    const seen = new Set();
+    for (let i = 0; i < lines.length; i++) {
+      if (seen.has(lines[i].ingredientId)) {
+        setFieldErrors({ [`ingredientCreateDtos[${i}].ingredientId`]: 'Este ingrediente ya está en la receta.' });
+        setFormError('No puedes añadir el mismo ingrediente dos veces. Elimina la línea repetida.');
+        return;
+      }
+      seen.add(lines[i].ingredientId);
+    }
+
     const payload = {
       name: header.name,
       categoryId: Number(header.categoryId),
@@ -119,7 +130,6 @@ export default function RecipeFormPage() {
         quantity: Number(line.quantity),
       })),
     };
-
     setIsSubmitting(true);
     try {
       if (isEdit) {
@@ -162,10 +172,7 @@ export default function RecipeFormPage() {
       <Col lg={9} xl={8}>
         <Card className="shadow-sm">
           <Card.Body className="p-4">
-            <h1 className="h3 mb-1">{isEdit ? 'Editar receta' : 'Nueva receta'}</h1>
-            <p className="text-muted mb-4">
-              Cabecera de la receta y sus líneas de ingredientes con cantidad.
-            </p>
+            <h1 className="h3 mb-4">{isEdit ? 'Editar receta' : 'Nueva receta'}</h1>
 
             {formError && <Alert variant="danger">{formError}</Alert>}
 
@@ -269,7 +276,7 @@ export default function RecipeFormPage() {
                     <Row key={index} className="align-items-start g-2 mb-2">
                       <Col xs={12} md={6}>
                         <Form.Label className={index === 0 ? '' : 'visually-hidden'}>
-                          Ingrediente {index + 1}
+                          Ingrediente
                         </Form.Label>
                         <Form.Select
                           value={line.ingredientId}
@@ -280,7 +287,15 @@ export default function RecipeFormPage() {
                         >
                           <option value="">Selecciona un ingrediente…</option>
                           {ingredients.map((ing) => (
-                            <option key={ing.id} value={ing.id}>
+                            <option
+                              key={ing.id}
+                              value={ing.id}
+                              disabled={
+                                lines.some(
+                                  (line, i) => i !== index && line.ingredientId === String(ing.id)
+                                )
+                              }
+                            >
                               {ing.name} ({ing.unitName})
                             </option>
                           ))}
@@ -291,17 +306,18 @@ export default function RecipeFormPage() {
                       </Col>
                       <Col xs={8} sm={9} md={4}>
                         <Form.Label className={index === 0 ? '' : 'visually-hidden'}>
-                          Cantidad {index + 1}
+                          Cantidad
                         </Form.Label>
                         <InputGroup>
                           <Form.Control
                             type="number"
-                            min="0.01"
-                            step="0.01"
+                            min="1"
+                            step="1"
                             value={line.quantity}
                             onChange={(e) => handleLineChange(index, 'quantity', e.target.value)}
                             required
                             aria-label={`Cantidad ${index + 1}`}
+                            className="text-end"
                             isInvalid={Boolean(quantityError)}
                             placeholder="Cantidad"
                           />

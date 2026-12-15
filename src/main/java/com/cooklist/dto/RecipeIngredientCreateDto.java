@@ -13,7 +13,7 @@ public record RecipeIngredientCreateDto(
     Long ingredientId,
 
     @NotNull
-    @DecimalMin(value = "0.01")
+    @DecimalMin(value = "1")
     BigDecimal quantity
 
 ) {

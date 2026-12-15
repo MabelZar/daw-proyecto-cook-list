@@ -27,9 +27,9 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     @Query(value = """
             SELECT * FROM recipes r
             WHERE unaccent(LOWER(r.name)) LIKE unaccent(LOWER(CONCAT('%', :name, '%')))
-            AND (r.user = :user OR r.user IS NULL)
+            AND (r.user_id = :userId OR r.user_id IS NULL)
             """, nativeQuery = true)
-    List<Recipe> findByNameContainingAndUserOrPublic(@Param("name") String name, @Param("user") User user);
+    List<Recipe> findByNameContainingAndUserOrPublic(@Param("name") String name, @Param("userId") Long userId);
 
     @Query(value = """
             SELECT r FROM Recipe r

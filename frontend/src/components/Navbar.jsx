@@ -15,7 +15,7 @@ export default function Navbar() {
     <BsNavbar expand="sm" bg="dark" variant="dark" className="shadow-sm">
       <Container>
         <BsNavbar.Brand as={Link} to="/">
-          ðŸ³ CookList
+          🍳 CookList
         </BsNavbar.Brand>
         <BsNavbar.Toggle aria-controls="main-nav" />
         <BsNavbar.Collapse id="main-nav">

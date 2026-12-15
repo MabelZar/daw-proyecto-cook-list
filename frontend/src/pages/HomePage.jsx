@@ -4,17 +4,17 @@ import { useAuth } from '../context/useAuth';
 
 const features = [
   {
-    icon: 'ðŸ“–',
+    icon: '📖',
     title: 'Recetas públicas',
     text: 'Explora un catálogo de recetas compartidas por la comunidad y por nuestro equipo.',
   },
   {
-    icon: 'âœï¸',
+    icon: '✍️',
     title: 'Tus propias recetas',
     text: 'Crea, edita y elimina tus recetas privadas. Solo tú puedes verlas y organizarlas.',
   },
   {
-    icon: 'ðŸ—“ï¸',
+    icon: '🗓️',
     title: 'Menú semanal',
     text: 'Planifica tu semana eligiendo recetas y obtén automáticamente la lista de la compra con todos los ingredientes.',
   },
@@ -27,7 +27,7 @@ export default function HomePage() {
     <>
       {/* Hero */}
       <section className="text-center py-5 bg-light rounded-3 mb-5 px-3">
-        <h1 className="display-4 fw-bold">Bienvenido a CookList ðŸ³</h1>
+        <h1 className="display-4 fw-bold">Bienvenido a CookList 🍳</h1>
         <p className="lead text-muted mx-auto" style={{ maxWidth: '44rem' }}>
           Tu aplicación de cocina: consulta recetas, guarda las tuyas y genera el menú semanal
           con la lista de ingredientes lista para ir a comprar.

@@ -196,7 +196,7 @@ export default function RegisterPage() {
                   {isLoading ? (
                     <>
                       <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
-                      Registrandoâ€¦
+                      Registrando…
                     </>
                   ) : (
                     'Crear cuenta'

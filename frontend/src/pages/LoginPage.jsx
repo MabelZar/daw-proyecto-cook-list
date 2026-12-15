@@ -74,7 +74,7 @@ export default function LoginPage() {
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
-                  placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                  placeholder="••••••••"
                   autoComplete="current-password"
                   minLength={6}
                   required
@@ -93,7 +93,7 @@ export default function LoginPage() {
                         role="status"
                         aria-hidden="true"
                       />
-                      Entrandoâ€¦
+                      Entrando…
                     </>
                   ) : (
                     'Iniciar sesión'
