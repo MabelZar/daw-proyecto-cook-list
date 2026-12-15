@@ -212,7 +212,7 @@ public class RecipeService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException(MessageConstant.USER_DOESNT_EXIST));
 
-        List<Recipe> recipes = recipeRepository.findByNameContainingAndUserOrPublic(name, user);
+        List<Recipe> recipes = recipeRepository.findByNameContainingAndUserOrPublic(name, user.getId());
         if (CollectionUtils.isNotEmpty(recipes)) {
             for (Recipe recipe : recipes) {
                 RecipeResponseDto dto = recipeMapper.toResponseDto(recipe);

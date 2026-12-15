@@ -21,7 +21,7 @@ public final class MessageConstant {
     public final static String ACCESS_DENIED = "Acceso denegado";
     public final static String DONT_HAVE_PERMISSIONS_TO_THIS_OPERATION = "No tienes permisos para realizar esta operación.";
     public final static String DATA_CONFLICT_TITLE = "Conflicto de datos";
-    public final static String DATA_CONFLICT_DETAIL = "La operación viola una restricción de la base de datos.";
+    public final static String DATA_CONFLICT_DETAIL = "Ya existe un registro con esos datos o hay valores duplicados. Revisa el formulario e inténtalo de nuevo.";
     public final static String INTERNAL_ERROR_TITLE = "Error interno del servidor";
     public final static String INTERNAL_ERROR_DETAIL = "Se ha producido un error inesperado.";
     public final static String TOKEN_DURATION_INVALID = "La duración del token debe ser superior a cero y no superar las dos horas.";
