@@ -15,7 +15,6 @@ import { calculateShoppingList } from '../services/mealPlanService';
 import { useAuth } from '../context/useAuth';
 import { useToast } from '../context/useToast';
 
-const STORAGE_KEY = 'cooklist_mealplan';
 const DAY_NAMES = [
   'Lunes',
   'Martes',
@@ -26,15 +25,7 @@ const DAY_NAMES = [
   'Domingo',
 ];
 
-// Devuelve la fecha (local, sin desfase UTC) en formato YYYY-MM-DD
-function toISODate(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-// Lunes de la semana a la que pertenece la fecha dada
+// Lunes de la semana actual
 function getMonday(date) {
   const result = new Date(date);
   const day = (result.getDay() + 6) % 7; // domingo=6
@@ -43,36 +34,12 @@ function getMonday(date) {
   return result;
 }
 
-function addWeeks(monday, weeks) {
-  const next = new Date(monday);
-  next.setDate(next.getDate() + weeks * 7);
-  return next;
-}
-
-function formatDay(date) {
-  return new Intl.DateTimeFormat('es-ES', {
-    day: 'numeric',
-    month: 'short',
-  }).format(date);
-}
-
-function formatWeekRange(monday) {
-  const sunday = addWeeks(monday, 1);
-  sunday.setDate(sunday.getDate() - 1);
-  const fmt = new Intl.DateTimeFormat('es-ES', {
-    day: 'numeric',
-    month: 'long',
-  });
-  return `${fmt.format(monday)} – ${fmt.format(sunday)}`;
-}
-
-// Menú: { 'YYYY-MM-DD': [{ id, recipeId, recipeName }] } por día
-function loadPlan() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch {
-    return {};
-  }
+// Devuelve la fecha (local, sin desfase UTC) en formato YYYY-MM-DD
+function toISODate(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 export default function MealPlannerPage() {
@@ -83,8 +50,8 @@ export default function MealPlannerPage() {
   const [isLoadingRecipes, setIsLoadingRecipes] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
-  const [monday, setMonday] = useState(() => getMonday(new Date()));
-  const [plan, setPlan] = useState(loadPlan);
+  // Plan solo en memoria (indice del dia -> receta), sin persistencia
+  const [plan, setPlan] = useState({});
   const [selections, setSelections] = useState({});
   const [result, setResult] = useState(null);
   const [isCalculating, setIsCalculating] = useState(false);
@@ -108,55 +75,44 @@ export default function MealPlannerPage() {
     };
   }, []);
 
-  const weekDays = useMemo(
+  // Fechas internas (no se muestran): lunes..domingo de la semana actual
+  const weekDays = useMemo(() => {
+    const monday = getMonday(new Date());
+    return DAY_NAMES.map((name, index) => {
+      const date = new Date(monday);
+      date.setDate(date.getDate() + index);
+      return { name, index, iso: toISODate(date) };
+    });
+  }, []);
+
+  const weekAssignments = useMemo(
     () =>
-      DAY_NAMES.map((name, index) => {
-        const date = addWeeks(monday, 0);
-        date.setDate(date.getDate() + index);
-        return { name, date, iso: toISODate(date) };
+      weekDays.flatMap(({ name, index, iso }) => {
+        const item = plan[index];
+        return item ? [{ ...item, dayName: name, date: iso }] : [];
       }),
-    [monday]
+    [plan, weekDays]
   );
 
-  const weekAssignments = useMemo(() => {
-    const list = [];
-    weekDays.forEach(({ iso, name, date }) => {
-      (plan[iso] || []).forEach((item) => {
-        list.push({ ...item, date: iso, dayName: name, dateObj: date });
-      });
-    });
-    return list;
-  }, [plan, weekDays]);
-
-  // Persistencia local del plan (el cálculo siempre es del servidor)
-  const updatePlan = (updater) => {
-    setPlan((prev) => {
-      const next = updater(prev);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      return next;
-    });
-  };
-
-  const handleAdd = (iso) => {
-    const recipeId = Number(selections[iso]);
+  // Un dia solo puede tener una receta: al anadir se sustituye la anterior
+  const handleAdd = (index) => {
+    const recipeId = Number(selections[index]);
     if (!recipeId) return;
     const recipe = recipes.find((r) => r.id === recipeId);
-    updatePlan((prev) => ({
+    setPlan((prev) => ({
       ...prev,
-      [iso]: [
-        ...(prev[iso] || []),
-        { id: Date.now(), recipeId, recipeName: recipe.name },
-      ],
+      [index]: { recipeId, recipeName: recipe.name },
     }));
-    setSelections((prev) => ({ ...prev, [iso]: '' }));
+    setSelections((prev) => ({ ...prev, [index]: '' }));
     setResult(null);
   };
 
-  const handleRemove = (iso, itemId) => {
-    updatePlan((prev) => ({
-      ...prev,
-      [iso]: (prev[iso] || []).filter((item) => item.id !== itemId),
-    }));
+  const handleRemove = (index) => {
+    setPlan((prev) => {
+      const next = { ...prev };
+      delete next[index];
+      return next;
+    });
     setResult(null);
   };
 
@@ -181,43 +137,28 @@ export default function MealPlannerPage() {
     }
   };
 
-  const sortedWeekAssignments = useMemo(
-    () =>
-      [...weekAssignments].sort((a, b) => a.date.localeCompare(b.date)),
-    [weekAssignments]
-  );
+  // Comparte la lista de la compra por WhatsApp (abre WhatsApp con el texto listo)
+  const handleShareWhatsApp = () => {
+    const lines = result.shoppingList.map(
+      (item) => `- ${item.ingredientName}: ${item.totalQuantity} ${item.unitName}`
+    );
+    const message = ['Lista de la compra (CookList):', ...lines].join('\n');
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(message)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+  };
 
   return (
     <div>
       <div className="mb-4">
         <h1 className="h3 mb-0">Menú semanal</h1>
         <p className="text-muted mb-0">
-          Asigna recetas a los días de la semana y calcula tu lista de la compra.
+          Asigna una receta a cada día de la semana y calcula tu lista de la
+          compra. Los días que dejes vacíos no se tienen en cuenta.
         </p>
       </div>
-
-      {/* Selector de semana */}
-      <Card className="mb-4 shadow-sm">
-        <Card.Body className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <Button
-            variant="outline-secondary"
-            onClick={() => setMonday((m) => addWeeks(m, -1))}
-            aria-label="Semana anterior"
-          >
-            ← Anterior
-          </Button>
-          <p className="h6 mb-0 text-capitalize" aria-live="polite">
-            {formatWeekRange(monday)}
-          </p>
-          <Button
-            variant="outline-secondary"
-            onClick={() => setMonday((m) => addWeeks(m, 1))}
-            aria-label="Semana siguiente"
-          >
-            Siguiente →
-          </Button>
-        </Card.Body>
-      </Card>
 
       {isLoadingRecipes && (
         <Card className="mb-4 shadow-sm" data-testid="planner-skeleton">
@@ -251,28 +192,25 @@ export default function MealPlannerPage() {
               </Alert>
             )}
             {recipes.length > 0 &&
-              weekDays.map(({ name, date, iso }) => {
-                const dayItems = plan[iso] || [];
-                const label = `receta-${iso}`;
+              weekDays.map(({ name, index }) => {
+                const item = plan[index];
+                const label = `receta-${index}`;
                 return (
                   <Form.Group
-                    key={iso}
+                    key={name}
                     controlId={label}
                     className="mb-3 border-bottom pb-3 last-border-0"
                   >
                     <Form.Label className="d-block">
-                      <strong className="text-capitalize">{name}</strong>{' '}
-                      <span className="text-muted">
-                        {formatDay(date)}
-                      </span>
+                      <strong className="text-capitalize">{name}</strong>
                     </Form.Label>
                     <InputGroup>
                       <Form.Select
-                        value={selections[iso] || ''}
+                        value={selections[index] || ''}
                         onChange={(e) =>
                           setSelections((prev) => ({
                             ...prev,
-                            [iso]: e.target.value,
+                            [index]: e.target.value,
                           }))
                         }
                         aria-label={`Receta para el ${name}`}
@@ -286,33 +224,30 @@ export default function MealPlannerPage() {
                       </Form.Select>
                       <Button
                         variant="primary"
-                        onClick={() => handleAdd(iso)}
-                        disabled={!selections[iso]}
+                        onClick={() => handleAdd(index)}
+                        disabled={!selections[index]}
                       >
                         Añadir
                       </Button>
                     </InputGroup>
-                    {dayItems.length > 0 && (
+                    {item && (
                       <div className="d-flex flex-wrap gap-2 mt-2">
-                        {dayItems.map((item) => (
-                          <Badge
-                            key={item.id}
-                            bg="secondary"
-                            className="d-inline-flex align-items-center gap-1 fw-normal py-2 px-2"
+                        <Badge
+                          bg="secondary"
+                          className="d-inline-flex align-items-center gap-1 fw-normal py-2 px-2"
+                        >
+                          {item.recipeName}
+                          <Button
+                            variant="link"
+                            size="sm"
+                            className="p-0 text-white"
+                            style={{ textDecoration: 'none' }}
+                            aria-label={`Eliminar ${item.recipeName} del ${name}`}
+                            onClick={() => handleRemove(index)}
                           >
-                            {item.recipeName}
-                            <Button
-                              variant="link"
-                              size="sm"
-                              className="p-0 text-white"
-                              style={{ textDecoration: 'none' }}
-                              aria-label={`Eliminar ${item.recipeName} del ${name}`}
-                              onClick={() => handleRemove(iso, item.id)}
-                            >
-                              ×
-                            </Button>
-                          </Badge>
-                        ))}
+                            ×
+                          </Button>
+                        </Badge>
                       </div>
                     )}
                   </Form.Group>
@@ -322,7 +257,7 @@ export default function MealPlannerPage() {
           <Card.Footer className="d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span className="text-muted small">
               {weekAssignments.length === 0
-                ? 'Sin asignaciones en esta semana.'
+                ? 'Sin asignaciones.'
                 : `${weekAssignments.length} receta(s) asignada(s).`}
             </span>
             <Button
@@ -358,7 +293,7 @@ export default function MealPlannerPage() {
                 className="mb-0 align-middle"
               >
                 <caption className="px-3 text-muted">
-                  Menú de la semana del {formatWeekRange(monday)}.
+                  Menú de la semana.
                 </caption>
                 <thead>
                   <tr>
@@ -367,14 +302,9 @@ export default function MealPlannerPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedWeekAssignments.map((item) => (
-                    <tr key={`${item.date}-${item.id}`}>
-                      <td className="text-capitalize">
-                        {item.dayName}{' '}
-                        <span className="text-muted">
-                          {formatDay(item.dateObj)}
-                        </span>
-                      </td>
+                  {weekAssignments.map((item) => (
+                    <tr key={item.date}>
+                      <td className="text-capitalize">{item.dayName}</td>
                       <td>{item.recipeName}</td>
                     </tr>
                   ))}
@@ -385,14 +315,8 @@ export default function MealPlannerPage() {
 
           <div className="col-12 col-lg-6">
             <Card className="h-100 shadow-sm">
-              <Card.Header
-                as="h2"
-                className="h6 d-flex justify-content-between align-items-center"
-              >
+              <Card.Header as="h2" className="h6">
                 <span>Lista de la compra</span>
-                <Badge bg="light" text="dark">
-                  familySize: {user?.familySize ?? 1}
-                </Badge>
               </Card.Header>
               <Table responsive striped hover className="mb-0 align-middle">
                 <caption className="px-3 text-muted">
@@ -402,7 +326,9 @@ export default function MealPlannerPage() {
                 <thead>
                   <tr>
                     <th scope="col">Ingrediente</th>
-                    <th scope="col">Cantidad</th>
+                    <th scope="col" className="text-end">
+                      Cantidad
+                    </th>
                     <th scope="col">Unidad</th>
                   </tr>
                 </thead>
@@ -410,12 +336,32 @@ export default function MealPlannerPage() {
                   {result.shoppingList.map((item) => (
                     <tr key={item.ingredientId}>
                       <td>{item.ingredientName}</td>
-                      <td>{item.totalQuantity}</td>
+                      <td className="text-end">{item.totalQuantity}</td>
                       <td>{item.unitName}</td>
                     </tr>
                   ))}
                 </tbody>
               </Table>
+              <div className="d-flex justify-content-end p-3">
+                <Button
+                  variant="success"
+                  onClick={handleShareWhatsApp}
+                  aria-label="Compartir la lista de la compra por WhatsApp"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="currentColor"
+                    aria-hidden="true"
+                    className="me-1"
+                  >
+                    <path d="M13.601 2.326A7.85 7.85 0 0 0 8.5 0C4.36 0 .978 3.383.978 7.522c0 1.337.348 2.622.985 3.753L0 16l4.866-1.27a7.9 7.9 0 0 0 3.634.92h.003c4.14 0 7.522-3.383 7.522-7.522 0-2.009-.783-3.897-2.2-5.302zM8.5 14.52h-.002a6.6 6.6 0 0 1-3.36-.92l-.24-.143-2.49.654.665-2.43-.157-.25a6.6 6.6 0 0 1-1.013-3.51c0-3.647 2.97-6.613 6.62-6.613 1.768 0 3.43.69 4.678 1.943a6.58 6.58 0 0 1 1.939 4.675c0 3.647-2.97 6.614-6.662 6.614zm3.636-4.958c-.199-.1-1.176-.58-1.358-.647-.182-.066-.315-.1-.447.1-.132.198-.514.646-.63.78-.115.132-.23.149-.428.05-.198-.1-.837-.308-1.593-.985-.59-.525-.987-1.174-1.102-1.372-.115-.198-.012-.305.088-.404.087-.087.198-.23.297-.346.1-.115.132-.198.198-.33.066-.132.033-.247-.017-.346-.05-.1-.446-1.074-.61-1.47-.16-.384-.324-.332-.446-.339-.115-.006-.247-.007-.38-.007a.73.73 0 0 0-.53.247c-.182.198-.696.68-.696 1.658s.712 1.923.811 2.057c.1.132 1.4 2.135 3.39 2.994.474.204.844.326 1.132.417.475.151.907.13 1.249.08.381-.057 1.176-.48 1.342-.945.166-.464.166-.863.117-.945-.05-.082-.182-.132-.38-.231z" />
+                  </svg>
+                  Compartir por WhatsApp
+                </Button>
+              </div>
             </Card>
           </div>
         </Row>
