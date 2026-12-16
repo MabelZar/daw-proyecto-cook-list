@@ -8,7 +8,7 @@ Aplicación web para planificar las comidas semanales del hogar, organizar plato
 - **Asignatura:** Proyecto Intermodular
 - **Curso / Grupo:** 2026/2027 — 2.º DAW
 - **Centro:** CIFP Avilés
-- **Hito:** 2 (Sprint 2)
+- **Hito:** 3 (Sprint 3)
 - **Proyecto:** Cook-List
 - **Profesor/a:** Pablo Lera Menendez
 
@@ -28,7 +28,22 @@ Tecnologías previstas para el desarrollo:
 - Maven para gestionar las dependencias del backend.
 - Git y GitHub para el control de versiones.
 
-### 🔧 Instalación y Despliegue
+### ☁️ Despliegue en producción (HTTPS)
+
+El MVP está desplegado en la nube, sin localhost:
+
+| Capa | Plataforma | URL de producción |
+|---|---|---|
+| Frontend | Vercel | https://daw-proyecto-cook-list.vercel.app |
+| Backend | Render | https://daw-proyecto-cook-list.onrender.com/cook-list-api |
+| Base de datos | Neon (PostgreSQL) | — |
+
+- **Health check público:** https://daw-proyecto-cook-list.onrender.com/cook-list-api/health (devuelve 200 sin autenticación).
+- **Frontend (Vercel):** root directory `frontend`, variable `VITE_API_URL` apuntando a la API de Render; `frontend/vercel.json` reescribe todas las rutas a `/index.html` (React Router BrowserRouter).
+- **Backend (Render):** build `./mvnw clean package -DskipTests`, start `java -jar target/*.jar`; Flyway aplica migraciones y seeds al arrancar (las cuentas demo quedan operativas en producción).
+- **CORS:** `app.cors.allowed-origins` permite únicamente `https://daw-proyecto-cook-list.vercel.app`.
+
+### 🔧 Instalación y Despliegue (local)
 
 Los pasos de instalación, configuración y ejecución se documentarán cuando esté implementada la primera versión funcional.
 
@@ -89,7 +104,7 @@ El script:
 - **Gestión de dependencias:** Maven.
 - **Pruebas de API:** Postman.
 - **Entorno de desarrollo:** Visual Studio Code.
-- **Despliegue:** Railway.
+- **Despliegue:** Vercel (frontend) + Render (backend) + Neon (base de datos).
 
 ---
 
