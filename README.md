@@ -34,14 +34,14 @@ El MVP está desplegado en la nube, sin localhost:
 
 | Capa | Plataforma | URL de producción |
 |---|---|---|
-| Frontend | Vercel | `https://<app>.vercel.app` *(pendiente de URL final)* |
-| Backend | Render | `https://<servicio>.onrender.com/cook-list-api` *(pendiente de URL final)* |
+| Frontend | Vercel | https://daw-proyecto-cook-list.vercel.app |
+| Backend | Render | https://daw-proyecto-cook-list.onrender.com/cook-list-api |
 | Base de datos | Neon (PostgreSQL) | — |
 
-- **Health check público:** `https://<servicio>.onrender.com/cook-list-api/health` (devuelve 200 sin autenticación).
+- **Health check público:** https://daw-proyecto-cook-list.onrender.com/cook-list-api/health (devuelve 200 sin autenticación).
 - **Frontend (Vercel):** root directory `frontend`, variable `VITE_API_URL` apuntando a la API de Render; `frontend/vercel.json` reescribe todas las rutas a `/index.html` (React Router BrowserRouter).
 - **Backend (Render):** build `./mvnw clean package -DskipTests`, start `java -jar target/*.jar`; Flyway aplica migraciones y seeds al arrancar (las cuentas demo quedan operativas en producción).
-- **CORS:** `app.cors.allowed-origins` permite únicamente el dominio de Vercel.
+- **CORS:** `app.cors.allowed-origins` permite únicamente `https://daw-proyecto-cook-list.vercel.app`.
 
 ### 🔧 Instalación y Despliegue (local)
 
